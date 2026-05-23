@@ -4,6 +4,7 @@ use App\Exceptions\AppException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,26 +17,27 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (
-            Throwable $e,
-            $request
-        ) {
+        
+    $exceptions->render(function (ValidationException $e, $request) {
 
-            // Custom application exceptions
-            if($e instanceof AppException){
-                return response()->json([
-                    'message' => $e->getMessage(),
-                ], $e->getCode());
-            }
+        return response()->json([
+            'message' => 'Validation error',
+            'errors' => $e->errors()
+        ], 422);
+    });
 
-            // Validation errors are already handled by Laravel
+    $exceptions->render(function (Throwable $e, $request) {
 
-            // Unexpected server errors
-            logger()->error($e ?? []);
-
+        if ($e instanceof AppException) {
             return response()->json([
-                'message' => 'Internal server error'
-            ], 500);
-        });
+                'message' => $e->getMessage(),
+            ], $e->getCode());
+        }
 
+        logger()->error($e);
+
+        return response()->json([
+            'message' => 'Internal server error'
+        ], 500);
+    });
     })->create();
