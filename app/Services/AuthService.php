@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Hash;
 class AuthService{
 
     public static function login(array $data){
-        throw new AppException("hello");
         $credentials = [
             "email" => $data["email"],
             "password" => $data["password"]
